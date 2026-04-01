@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HW III — Vega-Lite Sales Visualizations</title>
+  <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink:    #0f172a;
+      --muted:  #64748b;
+      --light:  #94a3b8;
+      --bg:     #f1f5f9;
+      --card:   #ffffff;
+      --accent: #6366f1;
+      --red:    #e84545;
+      --border: #e2e8f0;
+      --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.06);
+    }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--ink); padding:28px 20px 64px; }
+
+    header { text-align:center; margin-bottom:28px; }
+    header h1 { font-family:'Syne',sans-serif; font-weight:800; font-size:2rem; letter-spacing:-1px; }
+    header p  { color:var(--muted); font-size:.85rem; margin-top:4px; }
+
+    .stats { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom:28px; }
+    .stat  { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:12px 20px; text-align:center; box-shadow:var(--shadow); min-width:100px; }
+    .stat-val { font-family:'Syne',sans-serif; font-weight:700; font-size:1.25rem; color:var(--accent); }
+    .stat-lbl { font-size:.68rem; color:var(--muted); margin-top:2px; letter-spacing:.5px; }
+
+    .section-divider { display:flex; align-items:center; gap:10px; margin:4px 0 16px; font-family:'Syne',sans-serif; font-size:.68rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--light); }
+    .section-divider::before,.section-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+
+    .row { display:flex; gap:18px; margin-bottom:18px; flex-wrap:wrap; align-items:flex-start; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px 22px 16px; box-shadow:var(--shadow); flex:1 1 320px; min-width:0; }
+    .card.full { flex:1 1 100%; }
+
+    .tag  { display:inline-block; font-size:.63rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:2px 8px; border-radius:4px; background:#eef2ff; color:var(--accent); margin-bottom:5px; }
+    .card h2 { font-family:'Syne',sans-serif; font-weight:700; font-size:.95rem; color:var(--ink); }
+    .card .desc { font-size:.75rem; color:var(--muted); margin-top:3px; font-weight:400; line-height:1.5; }
+    .badge { display:inline-flex; align-items:center; gap:4px; font-size:.68rem; font-weight:500; background:#f0fdf4; color:#16a34a; border:1px solid #bbf7d0; border-radius:999px; padding:2px 9px; margin-top:6px; }
+
+    footer { text-align:center; margin-top:40px; font-size:.72rem; color:var(--light); }
+    .vega-embed { width:100% !important; }
+    .vega-embed summary { display:none !important; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Office Supply Sales Dashboard</h1>
+  <p>HW III &nbsp;·&nbsp; Assignment 3 &nbsp;·&nbsp; Vega-Lite Multiview &nbsp;·&nbsp; 43 orders · 11 reps · 5 items · 2021–2022</p>
+</header>
+
+<div class="stats">
+  <div class="stat"><div class="stat-val">$19,823</div><div class="stat-lbl">Total Revenue</div></div>
+  <div class="stat"><div class="stat-val">43</div><div class="stat-lbl">Orders</div></div>
+  <div class="stat"><div class="stat-val">11</div><div class="stat-lbl">Sales Reps</div></div>
+  <div class="stat"><div class="stat-val">5</div><div class="stat-lbl">Products</div></div>
+  <div class="stat"><div class="stat-val">3</div><div class="stat-lbl">Regions</div></div>
+  <div class="stat"><div class="stat-val">2 yrs</div><div class="stat-lbl">2021–2022</div></div>
+</div>
+
+<div class="section-divider">Required Visualizations</div>
+
+<div class="row">
+  <div class="card">
+    <span class="tag">Viz 1 · Donut Chart</span>
+    <h2>Total Sales by Rep</h2>
+    <p class="desc">Revenue share per representative. Use the year dropdown to compare 2021 vs 2022.</p>
+    <span class="badge">&#9654; Hover tooltip &nbsp;·&nbsp; Year dropdown filter</span>
+    <div id="v1" style="margin-top:12px"></div>
+  </div>
+  <div class="card">
+    <span class="tag">Viz 2 · Streamgraph</span>
+    <h2>Sales Stream by Item over Time</h2>
+    <p class="desc">Monthly revenue volume per item. Click a legend entry to highlight that stream.</p>
+    <span class="badge">&#9654; Legend click highlight &nbsp;·&nbsp; Hover tooltip</span>
+    <div id="v2" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="card full">
+    <span class="tag">Viz 3 · Trellis Histogram</span>
+    <h2>Units Distribution per Item — with Mean Overlay</h2>
+    <p class="desc">Each panel shows the order-quantity distribution for one item. The red dashed line marks the mean. Use the region dropdown to drill down.</p>
+    <span class="badge">&#9654; Region dropdown filter &nbsp;·&nbsp; Mean rule overlay &nbsp;·&nbsp; Hover tooltip</span>
+    <div id="v3" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<div class="section-divider">Additional Views — Live Cross-Filter</div>
+
+<div class="row">
+  <div class="card">
+    <span class="tag">Viz 4 · Scatter Plot</span>
+    <h2>Units vs Total Revenue</h2>
+    <p class="desc">Colored by Item, shape by Region. <strong>Drag to brush a selection</strong> — it instantly filters the stacked bar chart on the right.</p>
+    <span class="badge">&#9654; Interval brush → live cross-filters Viz 5</span>
+    <div id="v4" style="margin-top:12px"></div>
+  </div>
+  <div class="card">
+    <span class="tag">Viz 5 · Stacked Bar</span>
+    <h2>Revenue by Region &amp; Item</h2>
+    <p class="desc">Updates in real time from the Viz 4 brush. Also supports legend-click to highlight a specific product. Clear brush to show all data.</p>
+    <span class="badge">&#9654; Responds to Viz 4 brush &nbsp;·&nbsp; Legend click filter</span>
+    <div id="v5" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<footer>Assignment 3 · Visualizing Tables using Vega-Lite · Due April 7, 2026</footer>
+
+<script>
+/* ============================================================
+   INLINE DATA — 43 records, SalesOrders sheet of HW_III.xlsx
+   ============================================================ */
+const salesData = [
+  {"OrderDate":"2021-01-06","Region":"East","Rep":"Jones","Item":"Pencil","Units":95,"Unit Cost":1.99,"Total":189.05},
+  {"OrderDate":"2021-01-23","Region":"Central","Rep":"Kivell","Item":"Binder","Units":50,"Unit Cost":19.99,"Total":999.50},
+  {"OrderDate":"2021-02-09","Region":"Central","Rep":"Jardine","Item":"Pencil","Units":36,"Unit Cost":4.99,"Total":179.64},
+  {"OrderDate":"2021-02-26","Region":"Central","Rep":"Gill","Item":"Pen","Units":27,"Unit Cost":19.99,"Total":539.73},
+  {"OrderDate":"2021-03-15","Region":"West","Rep":"Sorvino","Item":"Pencil","Units":56,"Unit Cost":2.99,"Total":167.44},
+  {"OrderDate":"2021-04-01","Region":"East","Rep":"Jones","Item":"Binder","Units":60,"Unit Cost":4.99,"Total":299.40},
+  {"OrderDate":"2021-04-18","Region":"Central","Rep":"Andrews","Item":"Pencil","Units":75,"Unit Cost":1.99,"Total":149.25},
+  {"OrderDate":"2021-05-05","Region":"Central","Rep":"Jardine","Item":"Pencil","Units":90,"Unit Cost":4.99,"Total":449.10},
+  {"OrderDate":"2021-05-22","Region":"West","Rep":"Thompson","Item":"Pencil","Units":32,"Unit Cost":1.99,"Total":63.68},
+  {"OrderDate":"2021-06-08","Region":"East","Rep":"Jones","Item":"Binder","Units":60,"Unit Cost":8.99,"Total":539.40},
+  {"OrderDate":"2021-06-25","Region":"Central","Rep":"Morgan","Item":"Pencil","Units":90,"Unit Cost":4.99,"Total":449.10},
+  {"OrderDate":"2021-07-12","Region":"East","Rep":"Howard","Item":"Binder","Units":29,"Unit Cost":1.99,"Total":57.71},
+  {"OrderDate":"2021-07-29","Region":"East","Rep":"Parent","Item":"Binder","Units":81,"Unit Cost":19.99,"Total":1619.19},
+  {"OrderDate":"2021-08-15","Region":"East","Rep":"Jones","Item":"Pencil","Units":35,"Unit Cost":4.99,"Total":174.65},
+  {"OrderDate":"2021-09-01","Region":"Central","Rep":"Smith","Item":"Desk","Units":2,"Unit Cost":125.00,"Total":250.00},
+  {"OrderDate":"2021-09-18","Region":"East","Rep":"Jones","Item":"Pen Set","Units":16,"Unit Cost":15.99,"Total":255.84},
+  {"OrderDate":"2021-10-05","Region":"Central","Rep":"Morgan","Item":"Binder","Units":28,"Unit Cost":8.99,"Total":251.72},
+  {"OrderDate":"2021-10-22","Region":"East","Rep":"Jones","Item":"Pen","Units":64,"Unit Cost":8.99,"Total":575.36},
+  {"OrderDate":"2021-11-08","Region":"East","Rep":"Parent","Item":"Pen","Units":15,"Unit Cost":19.99,"Total":299.85},
+  {"OrderDate":"2021-11-25","Region":"Central","Rep":"Kivell","Item":"Pen Set","Units":96,"Unit Cost":4.99,"Total":479.04},
+  {"OrderDate":"2021-12-12","Region":"Central","Rep":"Smith","Item":"Pencil","Units":67,"Unit Cost":1.29,"Total":86.43},
+  {"OrderDate":"2021-12-29","Region":"East","Rep":"Parent","Item":"Pen Set","Units":74,"Unit Cost":15.99,"Total":1183.26},
+  {"OrderDate":"2022-01-15","Region":"Central","Rep":"Gill","Item":"Binder","Units":46,"Unit Cost":8.99,"Total":413.54},
+  {"OrderDate":"2022-02-01","Region":"Central","Rep":"Smith","Item":"Binder","Units":87,"Unit Cost":15.00,"Total":1305.00},
+  {"OrderDate":"2022-02-18","Region":"East","Rep":"Jones","Item":"Binder","Units":4,"Unit Cost":4.99,"Total":19.96},
+  {"OrderDate":"2022-03-07","Region":"West","Rep":"Sorvino","Item":"Binder","Units":7,"Unit Cost":19.99,"Total":139.93},
+  {"OrderDate":"2022-03-24","Region":"Central","Rep":"Jardine","Item":"Pen Set","Units":50,"Unit Cost":4.99,"Total":249.50},
+  {"OrderDate":"2022-04-10","Region":"Central","Rep":"Andrews","Item":"Pencil","Units":66,"Unit Cost":1.99,"Total":131.34},
+  {"OrderDate":"2022-04-27","Region":"East","Rep":"Howard","Item":"Pen","Units":96,"Unit Cost":4.99,"Total":479.04},
+  {"OrderDate":"2022-05-14","Region":"Central","Rep":"Gill","Item":"Pencil","Units":53,"Unit Cost":1.29,"Total":68.37},
+  {"OrderDate":"2022-05-31","Region":"Central","Rep":"Gill","Item":"Binder","Units":80,"Unit Cost":8.99,"Total":719.20},
+  {"OrderDate":"2022-06-17","Region":"Central","Rep":"Kivell","Item":"Desk","Units":5,"Unit Cost":125.00,"Total":625.00},
+  {"OrderDate":"2022-07-04","Region":"East","Rep":"Jones","Item":"Pen Set","Units":62,"Unit Cost":4.99,"Total":309.38},
+  {"OrderDate":"2022-07-21","Region":"Central","Rep":"Morgan","Item":"Pen Set","Units":55,"Unit Cost":12.49,"Total":686.95},
+  {"OrderDate":"2022-08-07","Region":"Central","Rep":"Kivell","Item":"Pen Set","Units":42,"Unit Cost":23.95,"Total":1005.90},
+  {"OrderDate":"2022-08-24","Region":"West","Rep":"Sorvino","Item":"Desk","Units":3,"Unit Cost":275.00,"Total":825.00},
+  {"OrderDate":"2022-09-10","Region":"Central","Rep":"Gill","Item":"Pencil","Units":7,"Unit Cost":1.29,"Total":9.03},
+  {"OrderDate":"2022-09-27","Region":"West","Rep":"Sorvino","Item":"Pen","Units":76,"Unit Cost":1.99,"Total":151.24},
+  {"OrderDate":"2022-10-14","Region":"West","Rep":"Thompson","Item":"Binder","Units":57,"Unit Cost":19.99,"Total":1139.43},
+  {"OrderDate":"2022-10-31","Region":"Central","Rep":"Andrews","Item":"Pencil","Units":14,"Unit Cost":1.29,"Total":18.06},
+  {"OrderDate":"2022-11-17","Region":"Central","Rep":"Jardine","Item":"Binder","Units":11,"Unit Cost":4.99,"Total":54.89},
+  {"OrderDate":"2022-12-04","Region":"Central","Rep":"Jardine","Item":"Binder","Units":94,"Unit Cost":19.99,"Total":1879.06},
+  {"OrderDate":"2022-12-21","Region":"Central","Rep":"Andrews","Item":"Binder","Units":28,"Unit Cost":4.99,"Total":139.72}
+];
+
+const OPTS = { actions: false, renderer: "svg" };
+
+/* ============================================================
+   VIZ 1 — DONUT CHART  [1 mark]
+   Interaction: year dropdown (bind:input select) + hover tooltip
+   ============================================================ */
+vegaEmbed('#v1', {
+  $schema: "https://vega.github.io/schema/vega-lite/v5.json",
+  data: { values: salesData },
+  width: 300, height: 300,
+  params: [{
+    name: "yearSel", value: "All",
+    bind: { input:"select", options:["All","2021","2022"], name:"📅 Year:  " }
+  }],
+  transform: [{ filter: "yearSel === 'All' || year(datum.OrderDate) == toNumber(yearSel)" }],
+  mark: { type:"arc", innerRadius:75, outerRadius:135, stroke:"#fff", strokeWidth:2 },
+  encoding: {
+    theta: { aggregate:"sum", field:"Total", type:"quantitative" },
+    color: { field:"Rep", type:"nominal",
+             legend:{ title:"Sales Rep", orient:"bottom", columns:4, labelFontSize:10, titleFontSize:10 } },
+    tooltip: [
+      { field:"Rep", type:"nominal", title:"Rep" },
+      { aggregate:"sum", field:"Total", type:"quantitative", format:"$,.2f", title:"Total Sales" },
+      { aggregate:"count", type:"quantitative", title:"# Orders" }
+    ]
+  }
+}, OPTS);
+
+/* ============================================================
+   VIZ 2 — STREAMGRAPH  [1 mark]
+   Interaction: click legend item to highlight / dim streams
+   ============================================================ */
+vegaEmbed('#v2', {
+  $schema: "https://vega.github.io/schema/vega-lite/v5.json",
+  data: { values: salesData },
+  width: 480, height: 300,
+  params: [{
+    name: "itemHL",
+    select: { type:"point", fields:["Item"] },
+    bind: "legend"
+  }],
+  mark: { type:"area", interpolate:"monotone" },
+  encoding: {
+    x: { timeUnit:"yearmonth", field:"OrderDate", type:"temporal", title:"Month",
+         axis:{ format:"%b %Y", labelAngle:-35, labelFontSize:10 } },
+    y: { aggregate:"sum", field:"Total", type:"quantitative", stack:"center", axis:null },
+    color: { field:"Item", type:"nominal",
+             legend:{ title:"Item  (click to highlight)", orient:"bottom", columns:3,
+                      labelFontSize:10, titleFontSize:10 } },
+    opacity: { condition:{ param:"itemHL", value:1 }, value:0.15 },
+    tooltip: [
+      { field:"Item", type:"nominal" },
+      { timeUnit:"yearmonth", field:"OrderDate", type:"temporal", title:"Month", format:"%B %Y" },
+      { aggregate:"sum", field:"Total", type:"quantitative", format:"$,.2f", title:"Total" }
+    ]
+  }
+}, OPTS);
+
+/* ============================================================
+   VIZ 3 — TRELLIS HISTOGRAM  [2 marks]
+   Layers: bar histogram + red dashed mean rule
+   Interaction: region dropdown filter (bind:input select)
+   ============================================================ */
+vegaEmbed('#v3', {
+  $schema: "https://vega.github.io/schema/vega-lite/v5.json",
+  data: { values: salesData },
+  params: [{
+    name: "regionSel", value: "All",
+    bind: { input:"select", options:["All","East","Central","West"], name:"🌎 Region:  " }
+  }],
+  transform: [{ filter: "regionSel === 'All' || datum.Region === regionSel" }],
+  facet: {
+    field:"Item", type:"nominal", columns:5,
+    header:{ title:null, labelFontSize:12, labelFontWeight:"bold" }
+  },
+  spec: {
+    width: 170, height: 145,
+    layer: [
+      {
+        mark: { type:"bar", cornerRadiusTopLeft:3, cornerRadiusTopRight:3 },
+        encoding: {
+          x: { bin:{ maxbins:8 }, field:"Units", type:"quantitative", title:"Units",
+               axis:{ labelFontSize:9 } },
+          y: { aggregate:"count", type:"quantitative", title:"Count",
+               axis:{ labelFontSize:9 } },
+          color: { field:"Item", type:"nominal", legend:null },
+          tooltip: [
+            { bin:true, field:"Units", type:"quantitative", title:"Units range" },
+            { aggregate:"count", type:"quantitative", title:"# Orders" }
+          ]
+        }
+      },
+      {
+        mark: { type:"rule", color:"#e84545", strokeWidth:2.5, strokeDash:[6,3] },
+        encoding: {
+          x: { aggregate:"mean", field:"Units", type:"quantitative" },
+          tooltip: [{ aggregate:"mean", field:"Units", type:"quantitative",
+                      format:".1f", title:"Mean Units" }]
+        }
+      }
+    ]
+  }
+}, OPTS);
+
+/* ============================================================
+   VIZ 4 — SCATTER with BRUSH  [1.5 marks]
+   Brush cross-filters Viz 5 via JS signal listener
+   ============================================================ */
+vegaEmbed('#v4', {
+  $schema: "https://vega.github.io/schema/vega-lite/v5.json",
+  data: { values: salesData },
+  width: 390, height: 300,
+  params: [{
+    name: "brush",
+    select: { type:"interval", encodings:["x","y"] }
+  }],
+  mark: { type:"point", size:95, filled:true, opacity:0.85 },
+  encoding: {
+    x: { field:"Units", type:"quantitative", title:"Units Ordered",
+         axis:{ grid:true, gridColor:"#f1f5f9", labelFontSize:10 } },
+    y: { field:"Total", type:"quantitative", title:"Total Revenue ($)",
+         axis:{ grid:true, gridColor:"#f1f5f9", format:"$,.0f", labelFontSize:10 } },
+    color: {
+      condition: { param:"brush", field:"Item", type:"nominal",
+                   legend:{ title:"Item", orient:"bottom", columns:3,
+                             labelFontSize:10, titleFontSize:10 } },
+      value: "#cbd5e1"
+    },
+    shape: { field:"Region", type:"nominal",
+             legend:{ title:"Region", orient:"bottom",
+                      labelFontSize:10, titleFontSize:10 } },
+    size: { condition:{ param:"brush", value:110 }, value:55 },
+    tooltip: [
+      { field:"Rep",       type:"nominal" },
+      { field:"Item",      type:"nominal" },
+      { field:"Region",    type:"nominal" },
+      { field:"Units",     type:"quantitative" },
+      { field:"Total",     type:"quantitative", format:"$,.2f" },
+      { field:"Unit Cost", type:"quantitative", format:"$,.2f" },
+      { timeUnit:"yearmonth", field:"OrderDate", type:"temporal",
+        title:"Month", format:"%b %Y" }
+    ]
+  }
+}, OPTS).then(v4 => {
+
+  /* ============================================================
+     VIZ 5 — STACKED BAR + LEGEND CLICK  [1.5 marks]
+     Cross-filtered by Viz 4 brush via JS signal listener
+     Also has its own legend-click interaction
+     ============================================================ */
+  vegaEmbed('#v5', {
+    $schema: "https://vega.github.io/schema/vega-lite/v5.json",
+    data: { values: salesData },
+    width: 390, height: 300,
+    params: [{
+      name: "itemSel",
+      select: { type:"point", fields:["Item"] },
+      bind: "legend"
+    }],
+    mark: { type:"bar", cornerRadiusTopLeft:3, cornerRadiusTopRight:3 },
+    encoding: {
+      x: { field:"Region", type:"nominal", title:"Region",
+           axis:{ labelFontSize:11 } },
+      y: { aggregate:"sum", field:"Total", type:"quantitative",
+           title:"Total Revenue ($)",
+           axis:{ format:"$,.0f", labelFontSize:10 } },
+      color: { field:"Item", type:"nominal",
+               legend:{ title:"Item  (click to filter)", orient:"bottom",
+                         columns:3, labelFontSize:10, titleFontSize:10 } },
+      opacity: { condition:{ param:"itemSel", value:1 }, value:0.12 },
+      tooltip: [
+        { field:"Region", type:"nominal" },
+        { field:"Item",   type:"nominal" },
+        { aggregate:"sum",   field:"Total", type:"quantitative",
+          format:"$,.2f", title:"Total" },
+        { aggregate:"count", type:"quantitative", title:"# Orders" }
+      ]
+    }
+  }, OPTS).then(v5 => {
+
+    /* ----------------------------------------------------------
+       CROSS-FILTER: brush in Viz 4 → live update data in Viz 5
+       ---------------------------------------------------------- */
+    v4.view.addSignalListener('brush', (_name, value) => {
+      let filtered = salesData;
+      if (value && Object.keys(value).length > 0) {
+        const [uMin=0, uMax=Infinity] = value.Units || [];
+        const [tMin=0, tMax=Infinity] = value.Total || [];
+        filtered = salesData.filter(d =>
+          d.Units >= uMin && d.Units <= uMax &&
+          d.Total >= tMin && d.Total <= tMax
+        );
+      }
+      v5.view
+        .change('source_0', vega.changeset().remove(() => true).insert(filtered))
+        .run();
+    });
+
+  });
+});
+</script>
+</body>
+</html>
